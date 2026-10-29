@@ -3332,3 +3332,55 @@ archives, foreign-key violations, and unconfirmed bundles. All five Control
 timers were enabled/active. The two remaining informational reclamation plans
 were not applied. Intermittent SSH transport symptoms remain unresolved; see
 the updated [diagnostic record](ssh-operator-diagnostics.md).
+
+## October 30: Codex client activation; live acceptance blocked by authentication
+
+Resumed inspection found both Control and Runner on release
+`c3aba38fa86c0755d4b3a81a3baad9e92a98de3c`. Its committed release receipt and
+protected deployment log showed 669 tests passing on each host (91.255 seconds
+on Control, 57.428 seconds on Runner), followed by compilation and deployment
+validation. Control already pinned Codex 0.165.0, while Runner still selected
+0.147.0. The prepared 0.165.0 installation had not yet been activated, and all
+five Control timers were inactive awaiting operational handoff.
+
+The existing candidate passed Runner configuration validation as `codex-runner`.
+Activation checked the recorded old/candidate configuration hashes, both binary
+hashes, the exact deployed release, and unchanged policy file hashes while
+holding the Runner active lock. It atomically selected the candidate and wrote
+`/srv/codex-runner/client-upgrade-receipts/0.165.0/activation.json`.
+The configured executable then reported `codex-cli 0.165.0`; the previous
+0.147.0 directory and configuration were retained. Models, reasoning settings,
+policy file bytes, and the configured authentication source were not changed.
+The new binary's `login status` returned exit 0 and reported ChatGPT login.
+This local login check does not establish server-side authorization.
+
+Read-only Control preflight completed with `ok=true`, `idle`, and no external
+writes. The first manual sweep migrated the online database additively to
+schema 22. The previously prepared Fixture Issue #59 was made ready and claimed
+as WorkItem `wi_e84de5cb3fe653899203bec9`. Its first Turn
+`turn_1c28042062ef49c8bbbd772667e37ff7` bound session
+`01a18894-d63d-71d2-b4d9-069976c970f6` under generation
+`sg_ae8c2cc67bb940519e60a5aa2bd2fb70`.
+
+The real execution failed. The retained session's terminal `task_complete`
+event recorded `workspace routing discovery unauthorized (401)` with
+`codex_error_info=other`, after 15,868 milliseconds. Control recorded
+`codex_turn_failed`, a failed generation, and a blocked WorkItem. No 0.165.0
+delegation receipt was accepted; no PR or published HEAD was recorded.
+Post-failure SQLite integrity was `ok`, with zero foreign-key violations and
+zero active Turns. Do not infer successful end-to-end acceptance from the
+passing tests, local login status, or successful version activation.
+
+The Fixture workspace remained clean at baseline
+`de0af45094026d8cab699ff376fc25c5d1474884`.
+Post-activation backup `state-20261029T165619.278415Z.db` and its protected
+restore drill passed at schema 22 with integrity `ok`, zero foreign-key
+violations, and the temporary restore removed. The drill explicitly bound that
+new backup, with source age eight seconds.
+
+Client installation and activation are complete, but operational acceptance is
+blocked pending restoration of server-accepted Runner authentication and an
+explicitly reviewed recovery of the failed Fixture generation. All five Control
+timers remain inactive; no operational handoff receipt was issued. Preserve the
+failed session and rollback materials, and do not blindly relabel or resubmit
+this failed generation.
