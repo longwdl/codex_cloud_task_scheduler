@@ -3384,3 +3384,41 @@ explicitly reviewed recovery of the failed Fixture generation. All five Control
 timers remain inactive; no operational handoff receipt was issued. Preserve the
 failed session and rollback materials, and do not blindly relabel or resubmit
 this failed generation.
+
+## November 7: Control tool contract and Runner authentication recovered
+
+Control's installed GitHub CLI had advanced to 2.103.3 while the protected
+configuration pinned 2.97.0. The Dispatcher stopped before remote work with
+`Control Host tool contract failed: gh`. With its timer stopped and no active
+Turn, a candidate changing only `tools.gh_version` passed the read-only
+preflight as the Dispatcher account (`idle`, no external writes). The candidate
+was installed atomically and the previous configuration was retained by hash.
+
+The Runner seed's access token was expired. A protected workstation cache held
+an unexpired ChatGPT login whose account and workspace matched the existing
+seed. After confirming no active Runner containers, the operator replaced the
+seed under the Runner active lock and verified the replacement and file metadata
+by readback. The previous seed was retained in a root-only backup. Existing
+generation authentication files and session bindings were left intact.
+
+Fixture #59 followed the normal discard path and closed as `not_planned`.
+Sweep 45859 recorded `archived` with archive response SHA-256
+`2a0d10592dfc1aca512ad7daba77ecab61b4ca932ef0eea7a1c59ad2f3c95da4`.
+The independent replacement [Fixture #60](https://github.com/longwdl/codex-dispatcher-fixture/issues/60)
+used unchanged main `de0af45094026d8cab699ff376fc25c5d1474884` and WorkItem
+`wi_ec6dcf7173751c6e33c84719`. Its implementation and fresh Audit generations
+both finished with trusted Codex 0.165.0 receipts for `gpt-5.6-sol`/`xhigh`.
+Both completion gates passed on `554a27f3607016f11c1a28db1505caeb78861859`
+with [Actions run 42377944985](https://github.com/longwdl/codex-dispatcher-fixture/actions/runs/42377944985)
+successful. Independent readback verified exactly the intended README value
+replacement, an unchanged main, and open
+[Draft PR #61](https://github.com/longwdl/codex-dispatcher-fixture/pull/61).
+Sweep 45861 reached `review` with no GitHub API failures. Slack root and
+result deliveries were recorded once each.
+
+The Dispatcher timer was restored and sweep 45862 returned `idle` with zero
+external writes and zero GitHub API failures. SQLite integrity was `ok` with
+zero foreign-key violations. Read-only lifecycle health confirmed zero active
+Turns, zero effective blocked WorkItems, and admissible Runner capacity. Its
+overall result remained non-green because the Runner reclamation report was
+stale and the Control reclamation plan was ready for review.
