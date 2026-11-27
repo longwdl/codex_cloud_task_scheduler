@@ -3422,3 +3422,40 @@ zero foreign-key violations. Read-only lifecycle health confirmed zero active
 Turns, zero effective blocked WorkItems, and admissible Runner capacity. Its
 overall result remained non-green because the Runner reclamation report was
 stale and the Control reclamation plan was ready for review.
+
+## November 27: repeat Control version drift and Runner mount recovery
+
+Control's package logs recorded an operator `apt upgrade` on November 26 at
+11:09 HKT that changed GitHub CLI from 2.103.3 to 2.106.0. The live config
+still pinned 2.103.3, so subsequent sweeps failed at the tool contract.
+During a paused timer window, the config candidate changing only the pin to
+2.106.0 passed read-only preflight with `idle`. The candidate was installed
+atomically, with its predecessor saved by digest. Sweep 58189 at 20:22 HKT
+returned `idle`, with 143 GitHub reads, no
+writes, and no GitHub API failures. The terminal GitHub audit also refreshed.
+
+The Runner unmounted Fixture #60 at the November 22 reboot boundary and did
+not remount it on startup. Its registry and original ext4 image still existed.
+The planner could not inspect the non-archived WorkItem's state directory and
+preserved the last successful report from November 21 at 21:36 HKT.
+
+With the Dispatcher timer paused, zero active Turns, and no running Runner
+containers, an identity-bound protocol-v2 STATUS for the already-finished
+Audit Turn `turn_b71d95b962644ff486b5425ad4d58833` ran under the Runner active
+lock. The normal workspace path checked and mounted the original image as
+`fuse.ext4` with `rw,nosuid,nodev` and the Runner UID/GID. STATUS returned
+the original session and published HEAD
+`554a27f3607016f11c1a28db1505caeb78861859`. The checked-out HEAD matched and
+Git status was clean. The Runner planner refreshed its report at 20:23 HKT.
+Control's restored timer was active, and a read-only health check returned
+`ok=true`, with only both hosts' reclamation-plan-ready notices. Fixture #60
+remained in review, and no cleanup or archive operation ran.
+
+To prevent version drift, install the Dispatcher CLI under a protected
+versioned path outside the system package manager's upgrade path. Verify the
+candidate binary and version pin together before switching both settings.
+A package hold on `gh` is an interim option and requires scheduling explicit
+updates. For reboot recovery, add a separate Runner startup check that
+reconciles registered, non-archived bounded images using the existing
+identity and mount validation under the active lock before the planner runs.
+The planner should continue to reject any inventory it cannot verify.
